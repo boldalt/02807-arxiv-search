@@ -9,10 +9,12 @@ subsets are nested: n20000 is contained in n300000, and so on.
 Text = title + ". " + abstract. Embeddings are L2-normalised, so cosine
 similarity is a plain dot product.
 
-Writes data/processed/n{N}/X.npy, ids.npy, categories.npy.
+Writes data/processed/n{N}/X.npy, ids.npy, categories.npy and meta.parquet
+(id, title, abstract, categories of the same rows, for looking up titles).
 """
 
 import argparse
+import time
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -39,6 +41,7 @@ def main():
 
     model = SentenceTransformer(MODEL)  # picks GPU / Apple MPS automatically if available
     print(f"embedding {len(texts):,} papers on {model.device}")
+    t0 = time.perf_counter()
     X = model.encode(
         texts,
         batch_size=args.batch_size,
@@ -46,12 +49,15 @@ def main():
         convert_to_numpy=True,
         show_progress_bar=True,
     ).astype(np.float32)
+    elapsed = time.perf_counter() - t0
 
     out = dataset_dir(args.n)
     out.mkdir(parents=True, exist_ok=True)
     np.save(out / "X.npy", X)
     np.save(out / "ids.npy", df["id"].to_numpy(dtype=str))
     np.save(out / "categories.npy", df["primary_category"].to_numpy(dtype=str))
+    df.drop(columns="primary_category").to_parquet(out / "meta.parquet", index=False)
+    print(f"embedded in {elapsed:.0f}s ({len(texts) / elapsed:.0f} papers/s)")
     print(f"wrote {out}  X shape {X.shape}")
 
 

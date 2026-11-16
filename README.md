@@ -16,9 +16,9 @@ This creates `.venv/` with Python 3.12 and all packages. Run everything with `uv
 
 | Step | Command | Output |
 |---|---|---|
-| 1. Download (~1.5 GB zip, ~5 GB unzipped) | `uv run scripts/download.py` | `data/raw/arxiv-metadata-oai-snapshot.json` |
-| 2. Clean | `uv run scripts/clean.py` | `data/processed/papers.parquet` |
-| 3. Embed | `uv run scripts/embed.py --n 20000` | `data/processed/n20000/{X,ids,categories}.npy` |
+| 1. Download (1.9 GB zip, 5.7 GB unzipped) | `uv run scripts/download.py` | `data/raw/arxiv-metadata-oai-snapshot.json` |
+| 2. Clean | `uv run scripts/clean.py` | `data/processed/papers.parquet`, `cleaning_stats.json` |
+| 3. Embed | `uv run scripts/embed.py --n 20000` | `data/processed/n20000/{X,ids,categories}.npy`, `meta.parquet` |
 | 4. Ground truth | `uv run scripts/ground_truth.py --n 20000` | `data/processed/n20000/gt_{queries,neighbors}.npy` |
 
 - Step 1 may need a Kaggle API token in `~/.kaggle/kaggle.json`.
@@ -38,11 +38,18 @@ q_idx, gt = load_ground_truth(dataset_dir(20000))   # X[q_idx[i]] has true neigh
 ```
 src/arxiv_search/   shared code (import as arxiv_search.*)
   data.py           paths + loading of the shared files
+  cleaning.py       text cleaning rules (used by scripts/clean.py)
+  brute_force.py    exact search: ground truth and baseline
+  lloyd.py          Lloyd's k-means (Mikkel)
+  emeans.py         e-means (Albert)
+  ivf.py            IVF index (Mikkel)
+  lsh.py            random-hyperplane LSH (Anton)
+  evaluate.py       recall@k, timing, Davies-Bouldin (Mikkel and Anton)
 scripts/            data pipeline, run in order
-notebooks/          experiments + the final notebook for the appendix
+notebooks/          02807_arxiv_search.ipynb = the appendix notebook (template with TODOs)
 report/             report and figures
-data/               not in git (raw/ and processed/)
+data/               not in git, except data/processed/n20000/ (the dev set) and cleaning_stats.json
 ```
 
-Planned modules in `src/arxiv_search/`: `lloyd.py`, `emeans.py`, `ivf.py`, `lsh.py`, `evaluate.py`.
-Every method implements `build(X) -> index` and `search(index, Q, k) -> ids`.
+Write code in the modules and only call it from the notebook. That way four people can work at once without merge conflicts in the `.ipynb` file.
+Indexes implement `build(X, ...) -> index` and `search(index, Q, k, ...) -> row indices into X`.

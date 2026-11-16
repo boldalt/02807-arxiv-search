@@ -6,11 +6,16 @@ Every dataset lives in its own folder, e.g. data/processed/n20000/, with:
     categories.npy  primary arXiv category (str), e.g. "cs.LG"
     gt_queries.npy  int (q,)     row indices into X used as queries
     gt_neighbors.npy int (q, 10) exact top-10 neighbours (query itself excluded)
+    meta.parquet    id, title, abstract, categories for the same rows as X
+
+data/processed/cleaning_stats.json holds what scripts/clean.py removed.
 """
 
+import json
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 RAW_DIR = DATA_DIR / "raw"
@@ -35,3 +40,13 @@ def load_ground_truth(folder: str | Path):
     """Return query row indices and their exact top-10 neighbours."""
     folder = Path(folder)
     return np.load(folder / "gt_queries.npy"), np.load(folder / "gt_neighbors.npy")
+
+
+def load_meta(folder: str | Path) -> pd.DataFrame:
+    """Return id, title, abstract, categories, in the same row order as X."""
+    return pd.read_parquet(Path(folder) / "meta.parquet")
+
+
+def load_cleaning_stats() -> dict:
+    """Return the counts and examples written by scripts/clean.py."""
+    return json.loads((PROCESSED_DIR / "cleaning_stats.json").read_text())

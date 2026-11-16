@@ -4,6 +4,7 @@ data/processed/*
 !data/**/.gitkeep
 # ...except the 20k dev set (~33 MB), shared via git so everyone can start without the pipeline
 !data/processed/n20000/
+!data/processed/cleaning_stats.json
 
 # Python / uv
 .venv/
