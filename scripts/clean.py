@@ -26,8 +26,8 @@ MIN_WORDS = 20
 
 
 def clean_text(s: str) -> str:
-    s = re.sub(r"\\([a-zA-Z]+)", r"\1", s)  # \alpha -> alpha, \emph -> emph
-    s = re.sub(r"\bemph\b|\btextit\b|\btextbf\b|\bmathrm\b|\bmathcal\b", "", s)
+    s = re.sub(r"\\(emph|textit|textbf|textrm|mathrm|mathbf|mathcal|cite)\b", "", s)  # formatting commands
+    s = re.sub(r"\\([a-zA-Z]+)", r"\1", s)  # \alpha -> alpha
     s = re.sub(r"[${}^_\\~]", " ", s)  # leftover LaTeX symbols
     return re.sub(r"\s+", " ", s).strip()
 

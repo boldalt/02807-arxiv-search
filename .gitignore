@@ -2,6 +2,8 @@
 data/raw/*
 data/processed/*
 !data/**/.gitkeep
+# ...except the 20k dev set (~33 MB), shared via git so everyone can start without the pipeline
+!data/processed/n20000/
 
 # Python / uv
 .venv/
@@ -14,3 +16,15 @@ __pycache__/
 # OS / editor
 .DS_Store
 .claude/worktrees/
+
+# LaTeX build files and the Overleaf upload zip
+report/*.zip
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
