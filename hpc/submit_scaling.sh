@@ -9,6 +9,7 @@
 # Every job asks for the same CPU model when CPU_MODEL is set, e.g.
 #   CPU_MODEL=XeonGold6226R bash hpc/submit_scaling.sh grid
 # (check the exact model names with `nodestat -F hpc`).
+# AFTER="done(<jobid>)" makes every job wait for another job, e.g. the smoke test.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p hpc/logs results/scaling
@@ -34,6 +35,7 @@ submit() {   # submit N METHOD SEED [T] [K]
     local n=$1 method=$2 seed=$3 T=${4:-} K=${5:-}
     local name="sc_n${n}_${method}${T:+_T$T}_s${seed}${K:+_k$K}"
     local cmd=(bsub -J "$name" -W "$(walltime "$n")" -o "hpc/logs/%J_${name}.out" -e "hpc/logs/%J_${name}.err")
+    [ -n "${AFTER:-}" ] && cmd+=(-w "$AFTER")   # optional LSF dependency, e.g. AFTER="done(123)"
     local m; m=$(mem_gb "$n")
     # memory goes into the script text: -R/-M on the command line would clash with the #BSUB lines
     local script; script=$(sed -e "s/rusage\[mem=4GB\]/rusage[mem=${m}GB]/" -e "s/-M 5GB/-M $((m + 1))GB/" hpc/scaling.lsf)
