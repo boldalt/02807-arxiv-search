@@ -31,7 +31,7 @@ cd ~/02807-arxiv-search && ~/.local/bin/uv sync --frozen   # .venv is about 10 G
 
 No Kaggle token is needed: kagglehub downloads public datasets without one.
 
-**Memory rule at DTU:** `-M` (kill limit) may be at most 1 GB above `rusage[mem=…]`; both are per core. Otherwise `bsub` refuses the job.
+**Memory rule at DTU:** `-M` (kill limit) may be at most 1 GB above `rusage[mem=…]`; both are per core. On the GPU queues it may be at most 5 % above. Otherwise `bsub` refuses the job.
 
 **GPU:** the locked PyTorch is built for CUDA 13, which no longer supports V100 (`gpuv100`), so the embedding job uses `gpua100`.
 
