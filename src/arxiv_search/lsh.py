@@ -58,7 +58,7 @@ def build(X: np.ndarray, n_bands: int, rows: int, seed: int = 0):
     }
 
 ########################################################################################################
-def search(index, Q: np.ndarray, k: int = 10) -> np.ndarray:
+def search(index, Q: np.ndarray, k: int = 10, exclude_indices: np.ndarray = None) -> np.ndarray:
     """
     Return (q, k) row indices into X: Candidates sharing a bucket, re-ranked.
     
@@ -66,6 +66,9 @@ def search(index, Q: np.ndarray, k: int = 10) -> np.ndarray:
         index: dict returned by build()
         Q: (q, d) float32 array of query embeddings (L2-normalised)
         k: number of neighbours to return per query
+        exclude_indices: optional (q,) row indices into X, one per query. Row
+            exclude_indices[i] is never returned for query i (same as in ivf.search),
+            so a query taken from X does not find itself.
     
     Returns:
         (q, k) array of row indices, padded with -1 if fewer than k candidates found
@@ -99,6 +102,10 @@ def search(index, Q: np.ndarray, k: int = 10) -> np.ndarray:
             hashtable = bands_hashtables[band_idx]
             if bit_pattern in hashtable:
                 candidates.update(hashtable[bit_pattern])
+        
+        # Exclude the query article itself, if indices are provided
+        if exclude_indices is not None:
+            candidates.discard(int(exclude_indices[query_idx]))
         
         # Re-rank candidates by exact dot product
         if len(candidates) > 0:
