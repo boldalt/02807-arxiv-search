@@ -72,6 +72,60 @@ def time_search(
 
 
 def davies_bouldin(X: np.ndarray, assign: np.ndarray, centroids: np.ndarray) -> float:
-    """Davies-Bouldin index (lower is better). Own implementation (Anton)."""
-    # TODO: implement it yourselves, and check against sklearn.metrics.davies_bouldin_score on a small subset
-    raise NotImplementedError
+    """
+    Davies-Bouldin index (Anton).
+
+    Arguments:
+        X: (n, d) array of data points
+        assign: (n,) array of cluster assignments (0 to k-1)
+        centroids: (k, d) array of cluster centroids
+    Returns:
+        float: Davies-Bouldin score (lower is better)
+    """
+    X = np.asarray(X, dtype=np.float32)
+    assign = np.asarray(assign, dtype=np.int64)
+    centroids = np.asarray(centroids, dtype=np.float32)
+    
+    n, d = X.shape
+    k = len(centroids)
+
+    ########################################################################################################
+    # Compute average radius per cluster where r_i = mean distance from points to centroid
+    r = np.zeros(k, dtype=np.float32)
+    
+    for cluster_idx in range(k):
+        mask = assign == cluster_idx
+        if np.sum(mask) == 0:
+            # Empty cluster: set r_i = 0 (avoid division by zero)
+            r[cluster_idx] = 0.0
+        else:
+            # Average distance from points in cluster to its centroid
+            distances = np.linalg.norm(X[mask] - centroids[cluster_idx], axis=1)
+            r[cluster_idx] = np.mean(distances)
+    
+    ########################################################################################################
+    # Compute euclidean distance between all pairs of centroids
+    d_centroids = np.zeros((k, k), dtype=np.float32)
+    for i in range(k):
+        for j in range(k):
+            if i != j:
+                d_centroids[i, j] = np.linalg.norm(centroids[i] - centroids[j])
+    
+    ########################################################################################################
+    # Compute Davies-Bouldin index
+    db_values = []
+    
+    for i in range(k):
+        max_ratio = 0.0
+        for j in range(k):
+            if i != j:
+                # Avoid division by zero
+                if d_centroids[i, j] > 1e-10:
+                    ratio = (r[i] + r[j]) / d_centroids[i, j]
+                    max_ratio = max(max_ratio, ratio)
+        db_values.append(max_ratio)
+    
+    # Return mean of max ratios
+    db_score = float(np.mean(db_values)) if db_values else 0.0
+    
+    return db_score
