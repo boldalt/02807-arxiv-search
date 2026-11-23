@@ -3,6 +3,7 @@ import time
 import numpy as np
 
 from arxiv_search.evaluate import kmeans_loss  # shared with lloyd.py, so both measure loss the same way
+from arxiv_search.kmeans_ops import cluster_sums
 
 
 def assign(xb, C):
@@ -19,10 +20,8 @@ def batch_counts(labels, k):
 
 
 def batch_sums(xb, labels, k):
-    """Sum of the batch points in each cluster."""
-    sums = np.zeros((k, xb.shape[1]))
-    np.add.at(sums, labels, xb)
-    return sums
+    """Sum of the batch points in each cluster (same as np.add.at, shared with lloyd.py)."""
+    return cluster_sums(xb, labels, k)
 
 
 def ema_update(S, N, sums, counts, alpha):
