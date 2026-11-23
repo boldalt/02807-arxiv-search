@@ -1,0 +1,20 @@
+#!/bin/bash
+# One scaling run = one job. Settings come from environment variables set by
+# hpc/submit_scaling.sh (LSF copies the submitting shell's environment into the job):
+#   N (e.g. 100000 or full)  METHOD (lloyd|emeans)  T (e-means epochs)  SEED  K (optional)
+# Resources here are the defaults; submit_scaling.sh overrides walltime per n.
+#BSUB -J arxiv_scaling
+#BSUB -q hpc
+#BSUB -n 8
+#BSUB -R "span[hosts=1]"
+#BSUB -R "rusage[mem=4GB]"
+#BSUB -M 32GB
+#BSUB -W 2:00
+#BSUB -o hpc/logs/%J_scaling.out
+#BSUB -e hpc/logs/%J_scaling.err
+source hpc/common.sh
+args=(--n "$N" --method "$METHOD" --seed "${SEED:-0}" --threads "$THREADS" --skip-existing)
+[ "$METHOD" = emeans ] && args+=(--T "${T:-5}")
+[ "$METHOD" = lloyd ] && args+=(--iters "${ITERS:-30}")
+[ -n "${K:-}" ] && args+=(--k "$K")
+python scripts/scaling.py "${args[@]}"

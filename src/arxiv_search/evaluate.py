@@ -1,5 +1,4 @@
-
-"""Shared evaluation harness: recall@k and timing (Mikkel)."""
+"""Shared evaluation harness: recall@k, timing, k-means loss and Davies-Bouldin (Mikkel)."""
 
 import time
 import numpy as np
@@ -36,6 +35,22 @@ def recall_at_k(found: np.ndarray, gt: np.ndarray) -> float:
         recalls.append(recall)
 
     return float(np.mean(recalls))
+
+
+def kmeans_loss(X: np.ndarray, C: np.ndarray, chunk_size: int = 4096) -> float:
+    """Sum of squared distances from each point to its nearest centroid.
+
+    Used by both lloyd() and emeans(), so their losses are measured the same way.
+    Nearest centroid = largest x.c - ||c||^2 / 2 (same rule as lloyd.py and ivf.py).
+    Done in chunks so the (n, k) score matrix never has to fit in RAM at once.
+    """
+    half_c_sq = 0.5 * np.sum(C ** 2, axis=1)
+    total = 0.0
+    for start in range(0, len(X), chunk_size):
+        x = X[start : start + chunk_size]
+        labels = np.argmax(x @ C.T - half_c_sq, axis=1)
+        total += float(np.sum((x - C[labels]) ** 2, dtype=np.float64))
+    return total
 
 
 def time_search(

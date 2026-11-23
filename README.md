@@ -20,6 +20,8 @@ This creates `.venv/` with Python 3.12 and all packages. Run everything with `uv
 | 2. Clean | `uv run scripts/clean.py` | `data/processed/papers.parquet`, `cleaning_stats.json` |
 | 3. Embed | `uv run scripts/embed.py --n 20000` | `data/processed/n20000/{X,ids,categories}.npy`, `meta.parquet` |
 | 4. Ground truth | `uv run scripts/ground_truth.py --n 20000` | `data/processed/n20000/gt_{queries,neighbors}.npy` |
+| 3b. Subsets from `full/` (HPC) | `uv run scripts/make_subsets.py` | `data/processed/n{100000,300000,1000000}/` |
+| 5. Scaling run (HPC) | `uv run scripts/scaling.py --n 100000 --method emeans --T 5` | `results/scaling/<run_id>.json` |
 
 - Step 1 may need a Kaggle API token in `~/.kaggle/kaggle.json`.
 - Step 2: use `--limit 50000` for a quick test run.
@@ -44,8 +46,12 @@ src/arxiv_search/   shared code (import as arxiv_search.*)
   emeans.py         e-means (Albert)
   ivf.py            IVF index (Mikkel)
   lsh.py            random-hyperplane LSH (Anton)
-  evaluate.py       recall@k, timing, Davies-Bouldin (Mikkel and Anton)
+  evaluate.py       recall@k, timing, k-means loss, Davies-Bouldin (Mikkel and Anton)
+  scaling.py        scaling experiment: one run -> one JSON record, loading, time-to-target (Mathias)
+  scaling_plots.py  figures for the scaling experiment (Mathias)
 scripts/            data pipeline, run in order
+hpc/                LSF job scripts for DTU HPC (see hpc/README.md)
+results/scaling/    one JSON file per scaling run (small, kept in git)
 notebooks/          02807_arxiv_search.ipynb = the appendix notebook (template with TODOs)
 report/             report and figures
 data/               not in git, except data/processed/n20000/ (the dev set) and cleaning_stats.json

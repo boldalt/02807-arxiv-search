@@ -2,6 +2,9 @@ import time
 
 import numpy as np
 
+from arxiv_search.evaluate import kmeans_loss  # shared with lloyd.py, so both measure loss the same way
+from arxiv_search.kmeans_ops import cluster_sums
+
 
 def assign(xb, C):
     """Index of the nearest centroid for each point in the batch."""
@@ -17,10 +20,8 @@ def batch_counts(labels, k):
 
 
 def batch_sums(xb, labels, k):
-    """Sum of the batch points in each cluster."""
-    sums = np.zeros((k, xb.shape[1]))
-    np.add.at(sums, labels, xb)
-    return sums
+    """Sum of the batch points in each cluster (same as np.add.at, shared with lloyd.py)."""
+    return cluster_sums(xb, labels, k)
 
 
 def ema_update(S, N, sums, counts, alpha):
@@ -46,10 +47,22 @@ def scheduled_alpha(t, total_steps, alpha0):
     return alpha0 * (0.1 + 0.9 * cosine) # this makes alpha go from high to low smoothly.
 
 
+def nearest_power_of_two(x):
+    """Power of two nearest to x on a log scale (e.g. 1491 -> 2048, 1400 -> 1024)."""
+    return 2 ** int(round(np.log2(x)))
+
+
 def default_batch_size(n, k, n_epochs):
-    """Batch size from the paper's scaling law, B = 0.035 * k^0.135 * n^0.876 * T^0.813."""
+    """Batch size from the paper's batch law (Eq. 7 and Table 2).
+
+    B = 0.035 * k^0.135 * n^0.876 * T^0.813, rounded to the nearest power of two and
+    capped at n. For n > 2M the paper divides the law by 8 (coefficient 0.0044),
+    because at that scale smaller batches gave the same throughput.
+    """
     B = 0.035134 * k ** 0.134749 * n ** 0.876473 * n_epochs ** 0.813344
-    return int(min(max(round(B), 1), n))
+    if n > 2_000_000:
+        B /= 8
+    return int(min(nearest_power_of_two(max(B, 1)), n))
 
 
 def default_alpha0(n, k, batch_size, n_epochs):
@@ -137,17 +150,6 @@ def final_centroids(S, N, epoch_sums, epoch_counts):
     C[got_points] = epoch_sums[got_points] / epoch_counts[got_points, None]
     return C
 
-
-
-
-def kmeans_loss(X, C, chunk_size=4096):
-    """Sum of squared distances from each point to its nearest centroid."""
-    total = 0.0
-    for start in range(0, len(X), chunk_size):
-        x = X[start : start + chunk_size]
-        labels = assign(x, C)
-        total += np.sum((x - C[labels]) ** 2)
-    return float(total)
 
 
 def emeans(X: np.ndarray, k: int, n_epochs: int = 5, batch_size: int | None = None,

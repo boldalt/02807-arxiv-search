@@ -1,0 +1,14 @@
+#!/bin/bash
+# Data steps 1-2: download Kaggle snapshot version 312 and clean it -> data/processed/papers.parquet
+#BSUB -J arxiv_download_clean
+#BSUB -q hpc
+#BSUB -n 4
+#BSUB -R "span[hosts=1]"
+#BSUB -R "rusage[mem=4GB]"
+#BSUB -M 16GB
+#BSUB -W 3:00
+#BSUB -o hpc/logs/%J_download_clean.out
+#BSUB -e hpc/logs/%J_download_clean.err
+source hpc/common.sh
+python scripts/download.py
+python scripts/clean.py

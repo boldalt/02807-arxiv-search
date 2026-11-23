@@ -1,0 +1,16 @@
+#!/bin/bash
+# Data step 3: embed ALL papers on one GPU -> data/processed/full/ (X is about 5 GB)
+#BSUB -J arxiv_embed_full
+#BSUB -q gpuv100
+#BSUB -gpu "num=1:mode=exclusive_process"
+#BSUB -n 4
+#BSUB -R "span[hosts=1]"
+#BSUB -R "rusage[mem=12GB]"
+#BSUB -M 48GB
+#BSUB -W 6:00
+#BSUB -o hpc/logs/%J_embed_full.out
+#BSUB -e hpc/logs/%J_embed_full.err
+source hpc/common.sh
+nvidia-smi || true
+python -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
+python scripts/embed.py --batch-size 512
