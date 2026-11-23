@@ -46,10 +46,22 @@ def scheduled_alpha(t, total_steps, alpha0):
     return alpha0 * (0.1 + 0.9 * cosine) # this makes alpha go from high to low smoothly.
 
 
+def nearest_power_of_two(x):
+    """Power of two nearest to x on a log scale (e.g. 1491 -> 2048, 1400 -> 1024)."""
+    return 2 ** int(round(np.log2(x)))
+
+
 def default_batch_size(n, k, n_epochs):
-    """Batch size from the paper's scaling law, B = 0.035 * k^0.135 * n^0.876 * T^0.813."""
+    """Batch size from the paper's batch law (Eq. 7 and Table 2).
+
+    B = 0.035 * k^0.135 * n^0.876 * T^0.813, rounded to the nearest power of two and
+    capped at n. For n > 2M the paper divides the law by 8 (coefficient 0.0044),
+    because at that scale smaller batches gave the same throughput.
+    """
     B = 0.035134 * k ** 0.134749 * n ** 0.876473 * n_epochs ** 0.813344
-    return int(min(max(round(B), 1), n))
+    if n > 2_000_000:
+        B /= 8
+    return int(min(nearest_power_of_two(max(B, 1)), n))
 
 
 def default_alpha0(n, k, batch_size, n_epochs):
