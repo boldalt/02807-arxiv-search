@@ -16,7 +16,7 @@ __pycache__/
 
 # OS / editor
 .DS_Store
-.claude/worktrees/
+.*/worktrees/
 
 # LaTeX build files and the Overleaf upload zip
 report/*.zip
