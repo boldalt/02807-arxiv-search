@@ -34,11 +34,14 @@ submit() {   # submit N METHOD SEED [T] [K]
     local n=$1 method=$2 seed=$3 T=${4:-} K=${5:-}
     local name="sc_n${n}_${method}${T:+_T$T}_s${seed}${K:+_k$K}"
     local cmd=(bsub -J "$name" -W "$(walltime "$n")" -o "hpc/logs/%J_${name}.out" -e "hpc/logs/%J_${name}.err")
-    [ -n "${CPU_MODEL:-}" ] && cmd+=(-R "select[model == $CPU_MODEL]")
     local m; m=$(mem_gb "$n")
     # memory goes into the script text: -R/-M on the command line would clash with the #BSUB lines
     local script; script=$(sed -e "s/rusage\[mem=4GB\]/rusage[mem=${m}GB]/" -e "s/-M 5GB/-M $((m + 1))GB/" hpc/scaling.lsf)
-    echo "N=$n METHOD=$method SEED=$seed T=$T K=$K mem=${m}GB/core ${cmd[*]}"
+    # likewise the CPU model: a -R on the command line would replace the script's -R lines
+    if [ -n "${CPU_MODEL:-}" ]; then
+        script=$(sed "s/^#BSUB -q hpc$/#BSUB -q hpc\n#BSUB -R \"select[model == $CPU_MODEL]\"/" <<< "$script")
+    fi
+    echo "N=$n METHOD=$method SEED=$seed T=$T K=$K mem=${m}GB/core ${CPU_MODEL:+model=$CPU_MODEL }${cmd[*]}"
     if [ -z "${DRY:-}" ]; then
         N=$n METHOD=$method SEED=$seed T=$T K=$K "${cmd[@]}" <<< "$script"
     fi
