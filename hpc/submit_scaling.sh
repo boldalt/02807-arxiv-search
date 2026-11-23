@@ -22,14 +22,25 @@ walltime() {   # generous hh:mm per n; Lloyd at the full set is the slowest job
     esac
 }
 
+mem_gb() {   # memory per core (8 cores): the full set needs ~10 GB in one process
+    case "$1" in
+        20000|100000|300000) echo 2 ;;
+        1000000) echo 4 ;;
+        *) echo 12 ;;
+    esac
+}
+
 submit() {   # submit N METHOD SEED [T] [K]
     local n=$1 method=$2 seed=$3 T=${4:-} K=${5:-}
     local name="sc_n${n}_${method}${T:+_T$T}_s${seed}${K:+_k$K}"
     local cmd=(bsub -J "$name" -W "$(walltime "$n")" -o "hpc/logs/%J_${name}.out" -e "hpc/logs/%J_${name}.err")
     [ -n "${CPU_MODEL:-}" ] && cmd+=(-R "select[model == $CPU_MODEL]")
-    echo "N=$n METHOD=$method SEED=$seed T=$T K=$K ${cmd[*]} < hpc/scaling.lsf"
+    local m; m=$(mem_gb "$n")
+    # memory goes into the script text: -R/-M on the command line would clash with the #BSUB lines
+    local script; script=$(sed -e "s/rusage\[mem=4GB\]/rusage[mem=${m}GB]/" -e "s/-M 5GB/-M $((m + 1))GB/" hpc/scaling.lsf)
+    echo "N=$n METHOD=$method SEED=$seed T=$T K=$K mem=${m}GB/core ${cmd[*]}"
     if [ -z "${DRY:-}" ]; then
-        N=$n METHOD=$method SEED=$seed T=$T K=$K "${cmd[@]}" < hpc/scaling.lsf
+        N=$n METHOD=$method SEED=$seed T=$T K=$K "${cmd[@]}" <<< "$script"
     fi
 }
 
