@@ -1,0 +1,18 @@
+#!/bin/bash
+# Data steps 4-5: cut the nested subsets out of full/ (with the n20000 nesting check),
+# then exact ground truth per subset (5,000 queries; 2,000 for full).
+#BSUB -J arxiv_subsets_gt
+#BSUB -q hpc
+#BSUB -n 8
+#BSUB -R "span[hosts=1]"
+#BSUB -R "rusage[mem=4GB]"
+#BSUB -M 32GB
+#BSUB -W 4:00
+#BSUB -o hpc/logs/%J_subsets_gt.out
+#BSUB -e hpc/logs/%J_subsets_gt.err
+source hpc/common.sh
+python scripts/make_subsets.py --sizes 100000 300000 1000000
+for n in 100000 300000 1000000; do
+    python scripts/ground_truth.py --n "$n" --queries 5000
+done
+python scripts/ground_truth.py --queries 2000      # full set
