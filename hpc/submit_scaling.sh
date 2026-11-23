@@ -38,7 +38,9 @@ submit() {   # submit N METHOD SEED [T] [K]
     [ -n "${AFTER:-}" ] && cmd+=(-w "$AFTER")   # optional LSF dependency, e.g. AFTER="done(123)"
     local m; m=$(mem_gb "$n")
     # memory goes into the script text: -R/-M on the command line would clash with the #BSUB lines
-    local script; script=$(sed -e "s/rusage\[mem=4GB\]/rusage[mem=${m}GB]/" -e "s/-M 5GB/-M $((m + 1))GB/" hpc/scaling.lsf)
+    # kill limit: +1 GB for small jobs; DTU allows only +5 % for big ones, so equal there
+    local lim=$((m + 1)); [ "$m" -ge 8 ] && lim=$m
+    local script; script=$(sed -e "s/rusage\[mem=4GB\]/rusage[mem=${m}GB]/" -e "s/-M 5GB/-M ${lim}GB/" hpc/scaling.lsf)
     # likewise the CPU model: a -R on the command line would replace the script's -R lines
     if [ -n "${CPU_MODEL:-}" ]; then
         script=$(sed "s/^#BSUB -q hpc$/#BSUB -q hpc\n#BSUB -R \"select[model == $CPU_MODEL]\"/" <<< "$script")
