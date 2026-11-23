@@ -2,6 +2,8 @@ import time
 
 import numpy as np
 
+from arxiv_search.evaluate import kmeans_loss  # shared with lloyd.py, so both measure loss the same way
+
 
 def assign(xb, C):
     """Index of the nearest centroid for each point in the batch."""
@@ -137,17 +139,6 @@ def final_centroids(S, N, epoch_sums, epoch_counts):
     C[got_points] = epoch_sums[got_points] / epoch_counts[got_points, None]
     return C
 
-
-
-
-def kmeans_loss(X, C, chunk_size=4096):
-    """Sum of squared distances from each point to its nearest centroid."""
-    total = 0.0
-    for start in range(0, len(X), chunk_size):
-        x = X[start : start + chunk_size]
-        labels = assign(x, C)
-        total += np.sum((x - C[labels]) ** 2)
-    return float(total)
 
 
 def emeans(X: np.ndarray, k: int, n_epochs: int = 5, batch_size: int | None = None,
