@@ -1,23 +1,14 @@
 """Lloyd's k-means, implemented from scratch in NumPy (Mikkel)."""
 
-import numpy as np
-
-
-
-    # TODO: initialisation, e.g. k random points (k-means++ is optional, but justify the choice)
-    # TODO: assignment step: nearest centroid. X is normalised, so use argmax(X @ C.T)
-    #       and do it in chunks so the (n, k) matrix never has to fit in RAM at once
-    # TODO: update step: mean per cluster (np.add.at or np.bincount)
-    # TODO: empty clusters: handle them and describe how in the report
-    # TODO: log loss (sum of squared distances) and time per iteration in history
-
-"""Lloyd's k-means, implemented from scratch in NumPy (Mikkel)."""
-
 import time
+
 import numpy as np
 
+from arxiv_search.evaluate import kmeans_loss
 
-def lloyd(X: np.ndarray, k: int, n_iter: int = 20, seed: int = 0, chunk_size: int = 4096):
+
+def lloyd(X: np.ndarray, k: int, n_iter: int = 20, seed: int = 0, chunk_size: int = 4096,
+          track_loss: bool = True):
     """Run Lloyd's algorithm on X (n, d).
 
     X is assumed to contain L2-normalised embeddings.
@@ -26,7 +17,10 @@ def lloyd(X: np.ndarray, k: int, n_iter: int = 20, seed: int = 0, chunk_size: in
     -------
     centroids : (k, d) float32
     assign    : (n,) int, cluster assignment of each row
-    history   : list of dicts containing iter, loss and time_s
+    history   : list of dicts containing iter, loss and time_s. time_s covers only the
+                assignment and update steps. The loss is the nearest-centroid loss
+                (evaluate.kmeans_loss) of the new centroids, measured outside the timed
+                part, the same way as in emeans(); None when track_loss=False.
     """
 
     # Convert input to float32
@@ -127,36 +121,18 @@ def lloyd(X: np.ndarray, k: int, n_iter: int = 20, seed: int = 0, chunk_size: in
 
         centroids = new_centroids.astype(np.float32)
 
-        # --------------------------------------------------
-        # 5. Calculate squared Euclidean loss
-        # --------------------------------------------------
-
-        loss = 0.0
-
-        for start in range(0, n, chunk_size):
-
-            end = min(start + chunk_size, n)
-
-            X_chunk = X[start:end]
-            assigned_centroids = centroids[assign[start:end]]
-
-            # ||x - c||^2 = ||x||^2 + ||c||^2 - 2*x.T*c
-            x_norm = np.sum(X_chunk ** 2, axis=1)
-            c_norm = np.sum(assigned_centroids ** 2, axis=1)
-
-            dot_product = np.sum(
-                X_chunk * assigned_centroids, axis=1
-            )
-
-            distances = x_norm + c_norm - 2 * dot_product
-
-            loss += np.sum(np.maximum(distances, 0))
-
+        # stop the clock here: the loss below is bookkeeping, not part of the algorithm
         elapsed = time.perf_counter() - start_time
+
+        # --------------------------------------------------
+        # 5. Loss: sum of squared distances to the nearest new centroid
+        # --------------------------------------------------
+
+        loss = kmeans_loss(X, centroids, chunk_size) if track_loss else None
 
         history.append({
             "iter": iteration + 1,
-            "loss": float(loss),
+            "loss": loss,
             "time_s": float(elapsed),
         })
 
