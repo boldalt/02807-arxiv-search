@@ -5,6 +5,7 @@ import time
 import numpy as np
 
 from arxiv_search.evaluate import kmeans_loss
+from arxiv_search.kmeans_ops import cluster_sums
 
 
 def lloyd(X: np.ndarray, k: int, n_iter: int = 20, seed: int = 0, chunk_size: int = 4096,
@@ -86,9 +87,7 @@ def lloyd(X: np.ndarray, k: int, n_iter: int = 20, seed: int = 0, chunk_size: in
         # 3. Update step: calculate cluster means
         # --------------------------------------------------
 
-        sums = np.zeros((k, d), dtype=np.float64)
-
-        np.add.at(sums, assign, X)
+        sums = cluster_sums(X, assign, k)  # same as np.add.at(sums, assign, X), ~10x faster
 
         counts = np.bincount(assign, minlength=k)
 
