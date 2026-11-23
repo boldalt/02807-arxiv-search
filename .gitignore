@@ -29,3 +29,6 @@ report/*.zip
 *.synctex.gz
 *.fdb_latexmk
 *.fls
+
+# HPC job logs
+hpc/logs/
