@@ -67,16 +67,21 @@ def lloyd(X: np.ndarray, k: int, n_iter: int = 20, seed: int = 0, chunk_size: in
         assign = np.empty(n, dtype=np.int64)
         best_similarity = np.empty(n, dtype=np.float32)
 
+        # ||x - c||^2 = ||x||^2 - 2 x.c + ||c||^2. ||x||^2 is the same for every centroid, so the
+        # nearest centroid is the one with the largest x.c - ||c||^2 / 2. The centroids are means
+        # of unit vectors and therefore shorter than 1, so the ||c||^2 term matters.
+        half_c_sq = 0.5 * np.sum(centroids ** 2, axis=1)
+
         for start in range(0, n, chunk_size):
 
             end = min(start + chunk_size, n)
 
             X_chunk = X[start:end]
 
-            # Cosine similarity (X is normalised)
-            similarities = X_chunk @ centroids.T
+            # Score per centroid; larger = nearer (squared Euclidean distance)
+            similarities = X_chunk @ centroids.T - half_c_sq
 
-            # Assign each point to its most similar centroid
+            # Assign each point to its nearest centroid
             assign[start:end] = np.argmax(similarities, axis=1)
 
             best_similarity[start:end] = np.max(

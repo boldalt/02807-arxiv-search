@@ -32,12 +32,16 @@ def build(X: np.ndarray, centroids: np.ndarray, chunk_size: int = 4096):
 
     assignments = np.empty(n, dtype=np.int64)
 
+    # nearest centroid in squared Euclidean distance: largest x.c - ||c||^2 / 2
+    # (the same rule as lloyd.py; the centroids are not unit length)
+    half_c_sq = 0.5 * np.sum(centroids ** 2, axis=1)
+
     for start in range(0, n, chunk_size):
         end = min(start + chunk_size, n)
 
         X_chunk = X[start:end]
 
-        similarities = X_chunk @ centroids.T
+        similarities = X_chunk @ centroids.T - half_c_sq
 
         assignments[start:end] = np.argmax(
             similarities, axis=1
@@ -116,7 +120,8 @@ def search(index, Q: np.ndarray, k: int = 10, nprobe: int = 8, exclude_indices: 
     # 1. Find nearest centroids for each query
     # --------------------------------------------------
 
-    centroid_scores = Q @ centroids.T
+    # same nearest-centroid rule as in build()
+    centroid_scores = Q @ centroids.T - 0.5 * np.sum(centroids ** 2, axis=1)
 
     nearest_clusters = np.argpartition(
         -centroid_scores,
