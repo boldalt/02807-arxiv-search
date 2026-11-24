@@ -17,6 +17,7 @@ import argparse
 import time
 
 import numpy as np
+import pyarrow as pa
 import pyarrow.parquet as pq
 from sentence_transformers import SentenceTransformer
 
@@ -34,6 +35,9 @@ def main():
 
     # sample in Arrow first: converting all 3M+ abstracts to pandas costs many GB of RAM
     table = pq.read_table(PROCESSED_DIR / "papers.parquet")
+    # all abstracts together are more than 2 GB of text, more than Arrow's plain string
+    # type can hold in one array, so take() would fail on the full set: use large_string
+    table = table.cast(pa.schema([(f.name, pa.large_string()) for f in table.schema]))
     order = np.random.default_rng(SEED).permutation(table.num_rows)
     df = table.take(order[: args.n]).to_pandas()
     del table
