@@ -5,6 +5,7 @@
 #   bash hpc/submit_scaling.sh grid      the whole grid (20k .. full), skips runs already in results/scaling
 #   bash hpc/submit_scaling.sh kcheck    side check: k = 4*sqrt(n) at 300k, seed 0
 #   DRY=1 bash hpc/submit_scaling.sh grid   only print the bsub commands
+#   DRY=script bash hpc/submit_scaling.sh smoke   also print each job script
 #
 # Every job asks for the same CPU model when CPU_MODEL is set, e.g.
 #   CPU_MODEL=XeonGold6226R bash hpc/submit_scaling.sh grid
@@ -45,9 +46,14 @@ submit() {   # submit N METHOD SEED [T] [K]
     if [ -n "${CPU_MODEL:-}" ]; then
         script=$(sed "s/^#BSUB -q hpc$/#BSUB -q hpc\n#BSUB -R \"select[model == $CPU_MODEL]\"/" <<< "$script")
     fi
+    # the run settings go into the script text too: DTU's LSF does not pass the submitting
+    # shell's environment into the job (the smoke jobs failed with "N: unbound variable")
+    script=$(sed "s|^source hpc/common.sh$|export N=$n METHOD=$method SEED=$seed T=$T K=$K\nsource hpc/common.sh|" <<< "$script")
     echo "N=$n METHOD=$method SEED=$seed T=$T K=$K mem=${m}GB/core ${CPU_MODEL:+model=$CPU_MODEL }${cmd[*]}"
-    if [ -z "${DRY:-}" ]; then
-        N=$n METHOD=$method SEED=$seed T=$T K=$K "${cmd[@]}" <<< "$script"
+    if [ -n "${DRY:-}" ]; then
+        [ "$DRY" = script ] && printf '%s\n' "$script"
+    else
+        "${cmd[@]}" <<< "$script"
     fi
 }
 
