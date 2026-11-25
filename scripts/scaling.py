@@ -4,7 +4,8 @@ Usage:  uv run scripts/scaling.py --n 100000 --method lloyd --iters 30 --seed 0 
         uv run scripts/scaling.py --n 100000 --method emeans --T 5 --seed 0 --threads 8
         uv run scripts/scaling.py --n 20000 --method emeans --T 3 --k 566   (other k)
 
-Loads data/processed/n{N}/ (or full/ with --n full), its ground truth if present,
+Loads X for n (data/processed/n{N}/X.npy, or the first N rows of full/X.npy when the
+subset has no copy of its own; --n full for all papers), its ground truth if present,
 runs scaling.run_one and writes results/scaling/<run_id>.json. k defaults to
 floor(sqrt(n)). The thread count is fixed before NumPy is imported, so every run uses
 the same number of BLAS threads. The HPC job scripts in hpc/ call this script.
@@ -45,12 +46,13 @@ def main():
     import numpy as np
 
     from arxiv_search import scaling
-    from arxiv_search.data import DATA_DIR, dataset_dir, load_dataset, load_ground_truth
+    from arxiv_search.data import DATA_DIR, dataset_dir, load_ground_truth, load_X
 
-    folder = dataset_dir(None if args.n == "full" else int(args.n))
+    n_arg = None if args.n == "full" else int(args.n)
+    folder = dataset_dir(n_arg)
     out = Path(args.out) if args.out else DATA_DIR.parent / "results" / "scaling"
 
-    X, _, _ = load_dataset(folder)
+    X = load_X(n_arg)
     n = len(X)
     k = args.k or int(np.sqrt(n))
     rid = scaling.run_id(n, k, args.method, args.seed, args.T if args.method == "emeans" else None)

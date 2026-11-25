@@ -1,6 +1,7 @@
 #!/bin/bash
-# Data steps 4-5: cut the nested subsets out of full/ (with the n20000 nesting check),
-# then exact ground truth per subset (5,000 queries; 2,000 for full).
+# Data steps 4-5: check that full/ continues n20000 (nesting check), then exact ground
+# truth per subset (5,000 queries; 2,000 for full). No copies of X are written: subset n
+# is read as the first n rows of full/X.npy, so n*/ folders only hold gt_*.npy (small).
 # DTU rule: -M (kill limit) may be at most 1 GB above rusage[mem] (both per core).
 #BSUB -J arxiv_subsets_gt
 #BSUB -q hpc
@@ -12,7 +13,7 @@
 #BSUB -o hpc/logs/%J_subsets_gt.out
 #BSUB -e hpc/logs/%J_subsets_gt.err
 source hpc/common.sh
-python scripts/make_subsets.py --sizes 100000 300000 1000000
+python scripts/make_subsets.py --check-only
 for n in 100000 300000 1000000; do
     python scripts/ground_truth.py --n "$n" --queries 5000
 done

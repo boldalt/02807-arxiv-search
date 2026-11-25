@@ -27,6 +27,23 @@ def dataset_dir(n: int | None) -> Path:
     return PROCESSED_DIR / ("full" if n is None else f"n{n}")
 
 
+def load_X(n: int | None) -> np.ndarray:
+    """X for subset n (None = all papers).
+
+    Uses the subset's own X.npy if it has one. Otherwise subset n is the first n rows of
+    full/X.npy (embed.py writes every n in the same shuffled order, see make_subsets.py),
+    read through a memory map so only those rows are loaded. On HPC this means the
+    subsets need no copies of X on disk, only their ground truth files.
+    """
+    own = dataset_dir(n) / "X.npy"
+    if own.exists():
+        return np.load(own)
+    X_full = np.load(dataset_dir(None) / "X.npy", mmap_mode="r")
+    if n > len(X_full):
+        raise ValueError(f"n={n:,} is larger than full/ ({len(X_full):,} rows)")
+    return np.ascontiguousarray(X_full[:n])
+
+
 def load_dataset(folder: str | Path):
     """Return X, ids, categories."""
     folder = Path(folder)

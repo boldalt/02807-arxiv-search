@@ -10,7 +10,7 @@ heavy steps on the login node itself.
 | `download_clean.lsf` | Kaggle snapshot version 312 → `papers.parquet` | `hpc` |
 | `check_clean.sh` | checks the cleaned count is 3,235,742 (version 312), then deletes the raw download | `hpc` |
 | `embed_full.lsf` | embeds all papers → `data/processed/full/` | `gpua100` (1 GPU) |
-| `subsets_gt.lsf` | `n100000/`, `n300000/`, `n1000000/` + ground truth for each and for `full` | `hpc` |
+| `subsets_gt.lsf` | nesting check + ground truth for 100k, 300k, 1M and `full` (no copies of X) | `hpc` |
 | `scaling.lsf` | one scaling run (settings via environment variables) | `hpc` |
 | `submit_scaling.sh` | submits `smoke`, `grid` or `kcheck` as one job per run | – |
 
@@ -35,19 +35,16 @@ No Kaggle token is needed: kagglehub downloads public datasets without one.
 
 **GPU:** the locked PyTorch is built for CUDA 13, which no longer supports V100 (`gpuv100`), so the embedding job uses `gpua100`.
 
-**Disk:** the home quota is about 30 GB. The pipeline needs roughly
-- 7 GB for the download (zip + JSON);
-- 3 GB for `papers.parquet`;
-- 5 GB for `full/X.npy` plus about 2 GB for the subsets;
-- several GB for `.venv`.
+**Disk:** the home quota is 30 GB and is shared with everything else in your home folder (it filled up on 24 Nov and stopped the subsets job). Keep the project small:
+- The download (about 7 GB) and `papers.parquet` (2 GB) are only needed to embed. `check_clean.sh` deletes the download; delete `papers.parquet` once `full/X.npy` exists.
+- `full/X.npy` (5 GB) is the only big file the scaling runs need. Subsets are read as its first n rows, so no copies are made (`make_subsets.py` without `--check-only` would add about 3 GB).
+- `full/meta.parquet` (2 GB) is only for looking up titles; delete it on HPC.
+- `.venv` is about 10 GB, of which torch, triton and the CUDA libraries are about 7.5 GB and only needed by the embedding job. After embedding, remove them:
+  `~/.local/bin/uv pip uninstall torch triton sentence-transformers transformers $(~/.local/bin/uv pip list | awk '/^nvidia-/{print $1}')`
+  (`uv sync --frozen` puts them back if you need to embed again).
+- Clear the uv cache with `~/.local/bin/uv cache clean`.
 
-That is tight. In practice the limit was about 50 GB (23 Nov). Either ask for scratch space (`/work3/<user>`, request from support@cc.dtu.dk) and symlink `data/` there before step 1:
-
-```bash
-mv data /work3/$USER/arxiv-data && ln -s /work3/$USER/arxiv-data data
-```
-
-or delete `data/kagglehub/` and `data/raw/` once `papers.parquet` exists.
+That leaves about 6 GB for the scaling grid (X, ids/categories, ground truth and a 2 GB `.venv`).
 
 ## Order of jobs
 

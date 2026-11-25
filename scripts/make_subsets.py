@@ -13,6 +13,10 @@ full ids[:20000] must equal n20000/ids.npy and full X[:20000] must match n20000/
 (atol 1e-3, since GPU and Apple MPS floats differ slightly). If not, the snapshot or
 the cleaning differs from the one n20000 was made with, and it stops.
 
+With --check-only it only runs the nesting check and writes nothing. That is what the
+HPC job does: scaling.py and ground_truth.py read subset n straight from the first n
+rows of full/X.npy (data.load_X), so the copies are only a convenience for the notebook.
+
 Ground truth is not copied (the queries are drawn per subset): run
 scripts/ground_truth.py --n N for each subset afterwards.
 """
@@ -50,6 +54,7 @@ def main():
     parser.add_argument("--check", type=Path, default=None,
                         help="reference subset for the nesting check (default <root>/n20000)")
     parser.add_argument("--skip-check", action="store_true", help="do not compare with the reference subset")
+    parser.add_argument("--check-only", action="store_true", help="only run the nesting check, write nothing")
     parser.add_argument("--overwrite", action="store_true", help="replace subsets that already exist")
     args = parser.parse_args()
 
@@ -63,6 +68,8 @@ def main():
         ref = args.check or args.root / f"n{CHECK_N}"
         if not check_nesting(full, ref, X, ids):
             sys.exit("full/ does not start with the reference subset: wrong snapshot or cleaning? Nothing written.")
+    if args.check_only:
+        return
 
     meta = pq.read_table(full / "meta.parquet")
     for n in sorted(args.sizes):
