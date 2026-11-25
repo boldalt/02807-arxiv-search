@@ -1,12 +1,15 @@
 #!/bin/bash
 # Data step 3: embed ALL papers on one GPU -> data/processed/full/ (X is about 5 GB)
+# A100, not V100: the locked PyTorch is built for CUDA 13, which no longer supports V100 (Volta).
+# DTU rule: -M (kill limit) may be at most 1 GB above rusage[mem] (both per core);
+# on the GPU queues at most 5 % above, so here they are equal.
 #BSUB -J arxiv_embed_full
-#BSUB -q gpuv100
+#BSUB -q gpua100
 #BSUB -gpu "num=1:mode=exclusive_process"
 #BSUB -n 4
 #BSUB -R "span[hosts=1]"
-#BSUB -R "rusage[mem=12GB]"
-#BSUB -M 48GB
+#BSUB -R "rusage[mem=16GB]"
+#BSUB -M 16GB
 #BSUB -W 6:00
 #BSUB -o hpc/logs/%J_embed_full.out
 #BSUB -e hpc/logs/%J_embed_full.err

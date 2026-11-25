@@ -1,14 +1,16 @@
 #!/bin/bash
-# One scaling run = one job. Settings come from environment variables set by
-# hpc/submit_scaling.sh (LSF copies the submitting shell's environment into the job):
+# One scaling run = one job. hpc/submit_scaling.sh writes the settings into a copy of
+# this script as an `export` line before `source hpc/common.sh` (DTU's LSF does not pass
+# the submitting shell's environment into the job):
 #   N (e.g. 100000 or full)  METHOD (lloyd|emeans)  T (e-means epochs)  SEED  K (optional)
-# Resources here are the defaults; submit_scaling.sh overrides walltime per n.
+# Resources here are the defaults; submit_scaling.sh sets walltime and memory per n.
+# DTU rule: -M (kill limit) may be at most 1 GB above rusage[mem] (both per core).
 #BSUB -J arxiv_scaling
 #BSUB -q hpc
 #BSUB -n 8
 #BSUB -R "span[hosts=1]"
 #BSUB -R "rusage[mem=4GB]"
-#BSUB -M 32GB
+#BSUB -M 5GB
 #BSUB -W 2:00
 #BSUB -o hpc/logs/%J_scaling.out
 #BSUB -e hpc/logs/%J_scaling.err

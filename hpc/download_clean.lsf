@@ -1,11 +1,12 @@
 #!/bin/bash
 # Data steps 1-2: download Kaggle snapshot version 312 and clean it -> data/processed/papers.parquet
+# DTU rule: -M (kill limit) may be at most 1 GB above rusage[mem] (both per core).
 #BSUB -J arxiv_download_clean
 #BSUB -q hpc
 #BSUB -n 4
 #BSUB -R "span[hosts=1]"
 #BSUB -R "rusage[mem=4GB]"
-#BSUB -M 16GB
+#BSUB -M 5GB
 #BSUB -W 3:00
 #BSUB -o hpc/logs/%J_download_clean.out
 #BSUB -e hpc/logs/%J_download_clean.err
