@@ -148,12 +148,7 @@ def davies_bouldin(X: np.ndarray, assign: np.ndarray, centroids: np.ndarray) -> 
 
 def nmi(pred: np.ndarray, true: np.ndarray) -> float:
     """
-    Normalised mutual information between a clustering and reference labels (Anton).
-
-    Normalised by the arithmetic mean of the two entropies (scikit-learn's default).
-    Labels can be integers or strings. Returns a value in [0, 1], where 1 means the
-    clustering matches the labels up to renaming.
-
+    Normalized mutual information between a clustering and reference labels (Anton).
     Arguments:
         pred: (n,) array of cluster assignments
         true: (n,) array of reference labels
