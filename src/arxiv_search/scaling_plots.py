@@ -28,7 +28,7 @@ def _t_colours(Ts):
 
 
 def _n_label(n):
-    return f"{n / 1e6:g}M" if n >= 1e6 else f"{n / 1e3:g}k"
+    return f"{n / 1e6:.3g}M" if n >= 1e6 else f"{n / 1e3:.3g}k"   # 3235742 -> 3.24M
 
 
 def _emeans_Ts(runs):
