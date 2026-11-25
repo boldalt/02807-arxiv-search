@@ -144,3 +144,48 @@ def davies_bouldin(X: np.ndarray, assign: np.ndarray, centroids: np.ndarray) -> 
     db_score = float(np.mean(db_values)) if db_values else 0.0
     
     return db_score
+
+
+def nmi(pred: np.ndarray, true: np.ndarray) -> float:
+    """
+    Normalised mutual information between a clustering and reference labels (Anton).
+
+    Normalised by the arithmetic mean of the two entropies (scikit-learn's default).
+    Labels can be integers or strings. Returns a value in [0, 1], where 1 means the
+    clustering matches the labels up to renaming.
+
+    Arguments:
+        pred: (n,) array of cluster assignments
+        true: (n,) array of reference labels
+    Returns:
+        float: NMI score (higher is better)
+    """
+    pred = np.asarray(pred)
+    true = np.asarray(true)
+
+    if pred.ndim != 1 or pred.shape != true.shape:
+        raise ValueError("pred and true must be 1D arrays of the same length.")
+
+    _, p_idx = np.unique(pred, return_inverse=True)
+    _, t_idx = np.unique(true, return_inverse=True)
+    n_p = int(p_idx.max()) + 1
+    n_t = int(t_idx.max()) + 1
+
+    # Joint distribution from one bincount over (pred, true) pairs
+    counts = np.bincount(p_idx * n_t + t_idx, minlength=n_p * n_t).reshape(n_p, n_t)
+    p_joint = counts / len(pred)
+    p_pred = p_joint.sum(axis=1)
+    p_true = p_joint.sum(axis=0)
+
+    nonzero = p_joint > 0
+    ratio = p_joint[nonzero] / np.outer(p_pred, p_true)[nonzero]
+    mutual_info = float(np.sum(p_joint[nonzero] * np.log(ratio)))
+
+    h_pred = float(-np.sum(p_pred[p_pred > 0] * np.log(p_pred[p_pred > 0])))
+    h_true = float(-np.sum(p_true[p_true > 0] * np.log(p_true[p_true > 0])))
+
+    # Both labelings put every point in one group, so they agree trivially
+    if h_pred + h_true == 0:
+        return 1.0
+
+    return 2 * mutual_info / (h_pred + h_true)
