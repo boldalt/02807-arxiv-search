@@ -33,3 +33,4 @@ report/*.zip
 
 # HPC job logs
 hpc/logs/
+results/scaling_notebook/
