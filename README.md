@@ -12,6 +12,14 @@ uv sync
 
 This creates `.venv/` with Python 3.12 and all packages. Run everything with `uv run ...`.
 
+To reproduce the report's results, open `notebooks/02807_arxiv_search.ipynb` with the `.venv` kernel and run all cells, or run
+
+```bash
+uv run jupyter nbconvert --to notebook --execute notebooks/02807_arxiv_search.ipynb --output-dir /tmp
+```
+
+It uses the committed 20k dev set and the HPC records in `results/scaling/`, so nothing has to be downloaded.
+
 ## Data pipeline
 
 | Step | Command | Output |
@@ -52,8 +60,7 @@ src/arxiv_search/   shared code (import as arxiv_search.*)
 scripts/            data pipeline, run in order
 hpc/                LSF job scripts for DTU HPC (see hpc/README.md)
 results/scaling/    one JSON file per scaling run (small, kept in git)
-notebooks/          02807_arxiv_search.ipynb = the appendix notebook (template with TODOs)
-report/             report and figures
+notebooks/          02807_arxiv_search.ipynb = the appendix notebook (runs in about 3 minutes on a laptop)
 data/               not in git, except data/processed/n20000/ (the dev set) and cleaning_stats.json
 ```
 
